@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hoja de Ruta Diaria — Paseador de Perros</title>
+<style>
+  :root{
+    --bg:#F4F1E8;
+    --ink:#33402E;
+    --trail:#8A9B6E;
+    --trail-dark:#5C6E45;
+    --paw:#D98A4A;
+    --card:#FFFFFF;
+    --line:#E0DCC8;
+    --morning:#F6E7C9;
+    --midday:#EAD9B8;
+    --afternoon:#D9C9A8;
+    --done-bg:#EAEFE2;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Helvetica Neue',Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.6;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:48px 24px 80px;}
+
+  header.hero{
+    margin-bottom:36px;
+    padding-bottom:24px;
+    border-bottom:3px dashed var(--trail);
+  }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--trail-dark);
+    font-weight:800;
+    margin-bottom:8px;
+  }
+  h1{
+    font-size:2.4rem;
+    margin:0 0 8px;
+    font-weight:800;
+    letter-spacing:-0.02em;
+    color:var(--trail-dark);
+  }
+  .subtitle{ max-width:620px; font-size:.98rem; color:#5F6E51; }
+
+  h2{
+    font-size:1rem;
+    text-transform:uppercase;
+    letter-spacing:.2em;
+    font-weight:800;
+    margin:40px 0 14px;
+    color:var(--trail-dark);
+  }
+  p{font-size:1rem; max-width:680px; color:#4A5640;}
+
+  /* Toolbar */
+  .toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    margin-top:10px;
+  }
+  .toolbar .label{
+    font-size:.78rem;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    font-weight:800;
+    color:#8A9477;
+    margin-right:4px;
+  }
+  .chip{
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--trail-dark);
+    border-radius:999px;
+    padding:7px 16px;
+    font-size:.86rem;
+    font-weight:700;
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .chip:hover{ border-color:var(--trail); }
+  .chip.active{
+    background:var(--trail-dark);
+    color:#fff;
+    border-color:var(--trail-dark);
+  }
+
+  .progress-bar{
+    margin-top:16px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:999px;
+    height:14px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:var(--trail);
+    width:0%;
+    transition: width .25s ease;
+  }
+  .progress-label{
+    font-size:.85rem;
+    color:#6E7A60;
+    margin-top:6px;
+  }
+
+  /* Route map */
+  .route{
+    position:relative;
+    margin-top:20px;
+    padding-left:40px;
+  }
+  .route::before{
+    content:"";
+    position:absolute;
+    left:14px; top:10px; bottom:10px;
+    width:4px;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--trail) 0, var(--trail) 10px, transparent 10px, transparent 18px
+    );
+    border-radius:2px;
+  }
+
+  .turn-block{ margin-bottom:32px; }
+  .turn-block.hidden-turn{ display:none; }
+  .turn-label{
+    display:inline-block;
+    font-size:.78rem;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    padding:6px 14px;
+    border-radius:999px;
+    margin-bottom:14px;
+    margin-left:-40px;
+    position:relative;
+    z-index:1;
+  }
+  .turn-label.morning{ background:var(--morning); color:#8A5A1F; }
+  .turn-label.midday{ background:var(--midday); color:#7A5A1F; }
+  .turn-label.afternoon{ background:var(--afternoon); color:#6B4F23; }
+
+  .stop{
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 18px 14px 50px;
+    margin-bottom:12px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);
+    transition: background .15s ease, opacity .15s ease;
+  }
+  .stop::before{
+    content:"🐾";
+    position:absolute;
+    left:-38px;
+    top:14px;
+    width:28px; height:28px;
+    background:var(--paw);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:.85rem;
+    box-shadow:0 0 0 4px var(--bg);
+  }
+  .stop.done{ background:var(--done-bg); opacity:.7; }
+  .stop.done .address, .stop.done .dog{ text-decoration:line-through; }
+
+  .stop-check{
+    position:absolute;
+    left:14px;
+    top:18px;
+    width:20px; height:20px;
+    accent-color: var(--trail);
+    cursor:pointer;
+  }
+  .stop .order{
+    font-size:.78rem;
+    font-weight:800;
+    color:var(--trail-dark);
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    margin-bottom:2px;
+  }
+  .stop .address{
+    font-size:1rem;
+    font-weight:600;
+    margin-bottom:2px;
+  }
+  .stop .dog{
+    font-size:.92rem;
+    color:#7A8A6A;
+  }
+  .stop .dog strong{ color:var(--ink); }
+
+  ol.steps{
+    list-style:none;
+    counter-reset: step;
+    padding:0;
+    margin-top:8px;
+  }
+  ol.steps li{
+    counter-increment: step;
+    position:relative;
+    padding:10px 0 10px 46px;
+    border-bottom:1px solid var(--line);
+    font-size:1rem;
+  }
+  ol.steps li:last-child{border-bottom:none;}
+  ol.steps li::before{
+    content: counter(step);
+    position:absolute;
+    left:0; top:8px;
+    width:28px; height:28px;
+    border-radius:50%;
+    background:var(--trail);
+    color:#fff;
+    font-weight:800;
+    font-size:.85rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  footer{
+    margin-top:48px;
+    padding-top:18px;
+    border-top:1px solid var(--line);
+    font-size:.85rem;
+    color:#A6AC97;
+  }
+
+  @media (max-width: 640px){
+    h1{font-size:1.8rem;}
+    .route{padding-left:32px;}
+    .route::before{left:11px;}
+    .stop::before{left:-30px; width:24px; height:24px; font-size:.75rem;}
+    .stop{padding-left:46px;}
+    .stop-check{left:10px;}
+    .turn-label{margin-left:-32px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">Paseador de Perros · Planificación Diaria</div>
+    <h1>Hoja de Ruta del Día</h1>
+    <p class="subtitle">Mapa de turnos y recorrido. Filtrá por turno y tildá cada parada a medida que la completás.</p>
+  </header>
+
+  <h2>Situación planteada</h2>
+  <p>
+    El paseador necesita organizar su hoja de ruta diaria para saber qué perros debe recoger en cada
+    turno de trabajo, evitando confusiones de horarios y direcciones.
+  </p>
+
+  <h2>Solución lógica</h2>
+  <p>
+    La solución consiste en armar una hoja de ruta organizada por turnos (mañana, mediodía y tarde),
+    indicando el orden de recorrido, la dirección de cada cliente y el perro correspondiente. Cada
+    parada se puede marcar como completada a medida que avanza el recorrido.
+  </p>
+
+  <h2>Filtrar por turno</h2>
+  <div class="toolbar">
+    <span class="label">Mostrar:</span>
+    <button class="chip active" data-turno="all">Todo el día</button>
+    <button class="chip" data-turno="morning">Mañana</button>
+    <button class="chip" data-turno="midday">Mediodía</button>
+    <button class="chip" data-turno="afternoon">Tarde</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label" id="progressLabel">0 de 7 paradas completadas</div>
+
+  <h2>Hoja de ruta por turnos</h2>
+  <div class="route" id="routeContainer">
+  </div>
+
+  <h2>Pasos para organizar el recorrido diario</h2>
+  <ol class="steps">
+    <li>Agrupá a los perros según el turno del día (mañana, mediodía o tarde).</li>
+    <li>Dentro de cada turno, ordená las direcciones siguiendo un recorrido lógico (más cercanas primero).</li>
+    <li>Asigná a cada dirección el perro que corresponde recoger.</li>
+    <li>Filtrá por turno antes de salir para revisar solo las paradas de ese momento del día.</li>
+    <li>Tildá cada parada a medida que la completás para llevar el control del recorrido.</li>
+  </ol>
+
+  <footer>Paseador de Perros — Planificación del recorrido diario</footer>
+</div>
+
+<script>
+  const turnos = [
+    {
+      key: "morning", label: "Turno Mañana · 08:00 – 10:00", className: "morning",
+      paradas: [
+        { dir: "Casa Sra. López — Barrio Centro", perro: "Toby", raza: "Labrador" },
+        { dir: "Edificio Las Acacias — Av. San Martín", perro: "Mía", raza: "Bulldog" },
+        { dir: "Casa Familia Pérez — Calle Belgrano", perro: "Rocky", raza: "Golden Retriever" },
+      ]
+    },
+    {
+      key: "midday", label: "Turno Mediodía · 12:00 – 14:00", className: "midday",
+      paradas: [
+        { dir: "Casa Sr. Gómez — Barrio Norte", perro: "Luna", raza: "Caniche" },
+        { dir: "Edificio Plaza — Av. Rivadavia", perro: "Max", raza: "Beagle" },
+      ]
+    },
+    {
+      key: "afternoon", label: "Turno Tarde · 17:00 – 19:00", className: "afternoon",
+      paradas: [
+        { dir: "Casa Familia Ruiz — Calle Mitre", perro: "Coco", raza: "Schnauzer" },
+        { dir: "Casa Sra. Fernández — Barrio Sur", perro: "Nina", raza: "Border Collie" },
+      ]
+    },
+  ];
+
+  // estado de completado
+  const completados = {};
+  let idCounter = 0;
+  turnos.forEach(t => t.paradas.forEach(p => { p.id = idCounter++; completados[p.id] = false; }));
+
+  const routeContainer = document.getElementById("routeContainer");
+  let currentFilter = "all";
+
+  function render(){
+    routeContainer.innerHTML = "";
+    turnos.forEach(turno => {
+      const block = document.createElement("div");
+      block.className = "turn-block";
+      if (currentFilter !== "all" && currentFilter !== turno.key){
+        block.classList.add("hidden-turn");
+      }
+
+      const label = document.createElement("span");
+      label.className = "turn-label " + turno.className;
+      label.textContent = turno.label;
+      block.appendChild(label);
+
+      turno.paradas.forEach((p, idx) => {
+        const stop = document.createElement("div");
+        stop.className = "stop" + (completados[p.id] ? " done" : "");
+        stop.innerHTML =
+          '<input type="checkbox" class="stop-check" data-id="' + p.id + '" ' + (completados[p.id] ? "checked" : "") + '>' +
+          '<div class="order">Parada ' + (idx + 1) + '</div>' +
+          '<div class="address">' + p.dir + '</div>' +
+          '<div class="dog">Recoger a <strong>' + p.perro + '</strong> (' + p.raza + ')</div>';
+        block.appendChild(stop);
+      });
+
+      routeContainer.appendChild(block);
+    });
+
+    routeContainer.querySelectorAll(".stop-check").forEach(cb => {
+      cb.addEventListener("change", (e) => {
+        const id = parseInt(e.target.dataset.id, 10);
+        completados[id] = e.target.checked;
+        render();
+      });
+    });
+
+    renderProgress();
+  }
+
+  function renderProgress(){
+    const ids = Object.keys(completados);
+    const total = ids.length;
+    const done = ids.filter(id => completados[id]).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById("progressFill").style.width = pct + "%";
+    document.getElementById("progressLabel").textContent = done + " de " + total + " paradas completadas";
+  }
+
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      currentFilter = chip.dataset.turno;
+      render();
+    });
+  });
+
+  render();
+</script>
+</body>
+</html>
